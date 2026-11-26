@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import Annotated
 from sqlalchemy.orm import Session
 from sqlalchemy import text
+import rest.categories.controller as categories
+from exception_handlers import register_exception_handler
 
 async def lifespan(app:FastAPI):
     with SessionLocal() as conn:
@@ -19,7 +21,7 @@ app = FastAPI(
     debug=settings.debug,
     lifespan=lifespan
 )
-
+register_exception_handler(app)
 
 if settings.debug:
     app.add_middleware(
@@ -39,3 +41,7 @@ def health_check(conn:Annotated[Session,Depends(get_db)]):
         "app": settings.app_name,
         "db_path": str(settings.db_path),
     }
+
+api_router.include_router(categories.router)
+
+app.include_router(api_router)

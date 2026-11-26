@@ -1,0 +1,27 @@
+from fastapi import Request,FastAPI,status
+from fastapi.responses import JSONResponse
+import exceptions
+
+
+def register_exception_handler(app:FastAPI) -> None:
+    
+    @app.exception_handler(exceptions.NotFoundError)
+    async def handle_not_found(request:Request,exc:exceptions.NotFoundError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"error": "not_found", "detail": exc.message},
+        )
+
+    @app.exception_handler(exceptions.ConflictError)
+    async def handle_not_found(request:Request,exc:exceptions.ConflictError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={"error": "data_already_exisitng", "detail": exc.message},
+        )
+
+    @app.exception_handler(exceptions.PersistenceError)
+    async def handle_not_found(request:Request,exc:exceptions.PersistenceError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={"error": "failed_in_storing_the_category", "detail": exc.message},
+        )
