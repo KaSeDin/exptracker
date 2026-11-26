@@ -1,15 +1,52 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session,joinedload
 import rest.expenses.dto as dto
 from models import Expenses
 import exceptions
 from sqlalchemy.exc import IntegrityError,SQLAlchemyError
 from rest.categories.controller import get_category_by_id
+from datetime import datetime,timezone,date
 
-def get_all_expenses(db:Session) -> dto.ExpensesListResponse:
-    stmt= (select(Expenses).where(Expenses.is_deleted==0).order_by(Expenses.created_at.asc()))
+
+def _parse_filter_datetime(raw_value: str) -> tuple[datetime, bool]:
+    """Return (utc_datetime, is_date_only)."""
+    text = raw_value.strip()
+
+    try:
+        dt = datetime.fromisoformat(text)
+        dt = dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+        return dt, False
+    except ValueError:
+        pass
+
+    try:
+        d = date.fromisoformat(text)
+        return datetime(d.year, d.month, d.day, tzinfo=timezone.utc), True
+    except ValueError:
+        pass
+
+    try:
+        dt = datetime.strptime(text, "%d %B %Y").replace(tzinfo=timezone.utc)
+        return dt, True
+    except ValueError as exc:
+        raise exceptions.ValidationError(
+            f"Invalid date '{raw_value}'. Use YYYY-MM-DD, ISO datetime, or 'DD Month YYYY'."
+        ) from exc
+    
+def get_all_expenses(category_id:str,from_date:str,to_date:str,db:Session) -> dto.ExpensesListResponse:
+    conditions = [Expenses.is_deleted==0]
+    if category_id is not None:
+        conditions.append(Expenses.category_id==category_id)
+    if from_date is not None:
+        from_dt, _ = _parse_filter_datetime(from_date.strip())
+        conditions.append(Expenses.spent_on>from_dt.isoformat())
+    if to_date is not None:
+        to_dt,_ = _parse_filter_datetime(to_date.strip())
+        conditions.append(Expenses.spent_on<to_dt.isoformat())
+    stmt= (select(Expenses).where(*conditions).order_by(Expenses.spent_on.asc()))
     expenses=db.scalars(stmt).all()
-    return dto.ExpensesListResponse(expenses=expenses,total=len(expenses))
+    items = [dto.ExpensesResponse.model_validate(exp) for exp in expenses]
+    return dto.ExpensesListResponse(expenses=items,total=len(items))
 
 def get_expense_by_id(id:str,db:Session) -> dto.ExpensesResponse:
     stmt= (select(Expenses).where(Expenses.id==id).where(Expenses.is_deleted==0))
@@ -58,9 +95,6 @@ def update_expense(id:str,data:dto.ExpenseUpdate,db:Session) -> dto.ExpensesResp
         if not cleaned_desc:
             raise exceptions.PersistenceError("Description cannot be blank.")
         expense.description = cleaned_desc
-
-    if "spent_on" in updates and updates["spent_on"] is not None:
-        expense.spent_on = updates["spent_on"].strip()
 
     if "category_id" in updates and updates["category_id"] is not None:
         target_id=updates["category_id"]

@@ -5,8 +5,8 @@ DB_PATH="app.db"
 
 sqlite3 "$DB_PATH" <<'SQL'
 
-# DROP TABLE categories;
-# DROP TABLE expenses;
+DROP TABLE categories;
+DROP TABLE expenses;
 
 CREATE TABLE IF NOT EXISTS categories (
     id TEXT NOT NULL PRIMARY KEY,

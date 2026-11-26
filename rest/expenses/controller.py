@@ -1,4 +1,4 @@
-from fastapi import Depends,APIRouter
+from fastapi import Depends,APIRouter,Query
 from typing import Annotated
 from sqlalchemy.orm import Session
 from components.db import get_db
@@ -11,8 +11,8 @@ dbsession=Annotated[Session,Depends(get_db)]
 
 
 @router.get("",response_model=dto.ExpensesListResponse,status_code=status.HTTP_200_OK)
-def get_all_expenses(db:dbsession):
-    return service.get_all_expenses(db)
+def get_all_expenses(db:dbsession,category_id:str | None = Query(default=None),from_date:str | None = Query(default=None),to_date:str | None = Query(default=None),):
+    return service.get_all_expenses(category_id=category_id,from_date=from_date,to_date=to_date,db=db)
 
 @router.get("/{id}",response_model=dto.ExpensesResponse,status_code=status.HTTP_200_OK)
 def get_expense_by_id(id:str,db:dbsession):
