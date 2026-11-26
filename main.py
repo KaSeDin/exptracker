@@ -1,10 +1,14 @@
-from fastapi import FastAPI,Depends
+from fastapi import FastAPI,Depends,APIRouter
 from components.config import settings
 from components.db import get_db,SessionLocal
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Annotated
 from sqlalchemy.orm import Session
 from sqlalchemy import text
+import rest.categories.controller as categories
+import rest.expenses.controller as expenses
+import rest.summary.controller as summary
+from exception_handlers import register_exception_handler
 
 async def lifespan(app:FastAPI):
     with SessionLocal() as conn:
@@ -12,14 +16,14 @@ async def lifespan(app:FastAPI):
         if fk_enabled!=1:
             raise RuntimeError("Failed to enable SQLITE")
     yield 
-    
+
 
 app = FastAPI(
     title=settings.app_name,
     debug=settings.debug,
     lifespan=lifespan
 )
-
+register_exception_handler(app)
 
 if settings.debug:
     app.add_middleware(
@@ -30,6 +34,8 @@ if settings.debug:
         allow_headers=["*"],
     )
 
+api_router = APIRouter(prefix="/api")
+
 @app.get("/health")
 def health_check(conn:Annotated[Session,Depends(get_db)]):
     return {
@@ -37,3 +43,8 @@ def health_check(conn:Annotated[Session,Depends(get_db)]):
         "app": settings.app_name,
         "db_path": str(settings.db_path),
     }
+
+api_router.include_router(categories.router)
+api_router.include_router(expenses.router)
+api_router.include_router(summary.router)
+app.include_router(api_router)
