@@ -1,4 +1,4 @@
-from fastapi import FastAPI,Depends
+from fastapi import FastAPI,Depends,APIRouter
 from components.config import settings
 from components.db import get_db,SessionLocal
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +12,7 @@ async def lifespan(app:FastAPI):
         if fk_enabled!=1:
             raise RuntimeError("Failed to enable SQLITE")
     yield 
-    
+
 
 app = FastAPI(
     title=settings.app_name,
@@ -29,6 +29,8 @@ if settings.debug:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+api_router = APIRouter(prefix="/api")
 
 @app.get("/health")
 def health_check(conn:Annotated[Session,Depends(get_db)]):
