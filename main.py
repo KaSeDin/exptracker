@@ -1,17 +1,18 @@
 from fastapi import FastAPI,Depends
 from components.config import settings
-from components.db import db,get_db
+from components.db import get_db,SessionLocal
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Annotated
-import sqlite3
+from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 async def lifespan(app:FastAPI):
-    with db.session() as conn:
-        fk_enabled=conn.execute("PRAGMA foreign_keys;").fetchone()[0]
+    with SessionLocal() as conn:
+        fk_enabled=conn.execute(text("PRAGMA foreign_keys;")).scalar_one()
         if fk_enabled!=1:
             raise RuntimeError("Failed to enable SQLITE")
     yield 
-
+    
 
 app = FastAPI(
     title=settings.app_name,
@@ -30,8 +31,7 @@ if settings.debug:
     )
 
 @app.get("/health")
-def health_check(conn:Annotated[sqlite3.Connection,Depends(get_db)]):
-    conn.execute("SELECT 1;").fetchone()
+def health_check(conn:Annotated[Session,Depends(get_db)]):
     return {
         "status": "ok",
         "app": settings.app_name,

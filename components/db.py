@@ -1,36 +1,39 @@
 from pathlib import Path
-import sqlite3
-from contextlib import contextmanager
 from collections.abc import Generator
 from components.config import settings
+from sqlalchemy.orm import Session,sessionmaker
+from sqlalchemy import create_engine,event
 
-class Database:
+def _build_sqlite_url(db_path:Path) -> str:
+    resolved=Path(db_path).resolve()
+    resolved.parent.mkdir(parents=True,exist_ok=True)
+    return f"sqlite:///{resolved}"
 
-    def __init__(self,db_path:Path) -> None:
-        self.db_path=db_path
+engine = create_engine(
+    _build_sqlite_url(settings.db_path),
+    connect_args={"check_same_thread":False},
+)
 
-    def _connect(self) -> sqlite3.Connection:
-        self.db_path.parent.mkdir(parents=True,exist_ok=True)
-        conn=sqlite3.connect(self.db_path)
-        conn.row_factory=sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON;")
-        return conn
+@event.listens_for(engine, "connect")
+def _enable_sqlite_foreign_keys(dbapi_connection, connection_record) -> None:
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON;")
+    cursor.close()
 
-    @contextmanager
-    def session(self) -> Generator[sqlite3.Connection,None,None]:
-        conn=self._connect()
-        try:
-            yield conn
-            conn.commit()
-        except Exception:
-            conn.rollback()
-            raise
-        finally:
-            conn.close()
+SessionLocal = sessionmaker(
+    bind=engine,
+    autoflush=False,
+    autocommit=False,
+    expire_on_commit=False
+)
 
-    def get_db(self) -> Generator[sqlite3.Connection,None,None]:
-        with self.session() as conn:
-            yield conn
-
-db = Database(settings.db_path)
-get_db=db.get_db
+def get_db() -> Generator[Session,None,None]:
+    db=SessionLocal()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
