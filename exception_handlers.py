@@ -25,3 +25,10 @@ def register_exception_handler(app:FastAPI) -> None:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"error": "failed_in_storing_the_category", "detail": exc.message},
         )
+
+    @app.exception_handler(exceptions.MissingDataError)
+    async def handle_missing_field(request:Request,exc:exceptions.MissingDataError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"error": "missing_field", "detail": exc.message},
+        )

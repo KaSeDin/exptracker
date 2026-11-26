@@ -1,5 +1,5 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session,joinedload
+from sqlalchemy.orm import Session
 import rest.expenses.dto as dto
 from models import Expenses
 import exceptions

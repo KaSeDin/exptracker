@@ -12,3 +12,6 @@ class ConflictError(AppError):
 
 class PersistenceError(AppError):
     pass
+
+class MissingDataError(AppError):
+    pass
