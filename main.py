@@ -6,6 +6,7 @@ from typing import Annotated
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 import rest.categories.controller as categories
+import rest.expenses.controller as expenses
 from exception_handlers import register_exception_handler
 
 async def lifespan(app:FastAPI):
@@ -43,5 +44,5 @@ def health_check(conn:Annotated[Session,Depends(get_db)]):
     }
 
 api_router.include_router(categories.router)
-
+api_router.include_router(expenses.router)
 app.include_router(api_router)

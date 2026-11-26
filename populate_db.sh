@@ -27,8 +27,7 @@ INSERT OR IGNORE INTO categories (id, name, is_deleted) VALUES
 INSERT OR IGNORE INTO expenses (id, amount, description, spent_on, category_id, is_deleted) VALUES
     ('$exp_1_id', 1200, 'Mechanical keyboard switch puller', '2026-11-20', '$cat_tools_id', 0),
     ('$exp_2_id', 450, 'Lunch with team', '2026-11-25', '$cat_food_id', 0),
-    ('$exp_3_id', 2500, 'Annual domain renewal', (date('now')), '$cat_work_id', 0),
-    ('$exp_4_id', 300, 'Uncategorized notebook', '2026-11-26', NULL, 0);
+    ('$exp_3_id', 2500, 'Annual domain renewal', (date('now')), '$cat_work_id', 0);
 
 .headers on
 .mode table

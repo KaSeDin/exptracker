@@ -1,0 +1,29 @@
+from pydantic import BaseModel,ConfigDict,Field
+
+class ExpensesResponse(BaseModel):
+    model_config=ConfigDict(from_attributes=True)
+
+    id: str
+    amount: int 
+    description: str
+    spent_on: str
+    created_at: str
+    category_id: str | None
+
+class ExpensesListResponse(BaseModel):
+    expenses: list[ExpensesResponse]
+    total: int
+
+class ExpenseCreate(BaseModel):
+    model_config=ConfigDict(from_attributes=True)
+    amount: int = Field(...,gt=0)
+    description: str = Field(..., min_length=1, max_length=100)
+    category_id: str 
+    spent_on: str | None = None
+
+class ExpenseUpdate(BaseModel):
+    model_config=ConfigDict(from_attributes=True)
+    amount: int | None = Field(default=None, gt=0)
+    description: str | None = Field(default=None, min_length=1, max_length=100)
+    category_id: str | None = None
+    spent_on: str | None = None

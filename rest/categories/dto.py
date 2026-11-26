@@ -1,4 +1,4 @@
-from pydantic import BaseModel,ConfigDict
+from pydantic import BaseModel,ConfigDict,Field
 
 class CategoryResponse(BaseModel):
     model_config=ConfigDict(from_attributes=True)
@@ -12,4 +12,5 @@ class CategoryListResponse(BaseModel):
 
 class CategoryCreate(BaseModel):
     model_config=ConfigDict(from_attributes=True)
-    name: str
+    name: str = Field(...,min_length=1,max_length=30)
+    
