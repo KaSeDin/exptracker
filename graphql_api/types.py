@@ -14,9 +14,9 @@ class ExpensesResponse:
     description: str
     spent_on: str
     created_at: str
-    category: CategoryResponse
+    category: CategoryResponse 
 
 @strawberry.type
 class ExpensesListResponse:
-    expenses: list[ExpensesResponse]
-    total: int
+    expenses: list[ExpensesResponse] | None = None
+    total: int | None = None

@@ -47,7 +47,7 @@ def health_check(conn:Annotated[Session,Depends(get_db)]):
     }
 
 
-app.include_router(graphql_router,prefix="graphql")
+app.include_router(graphql_router,prefix="/graphql")
 api_router.include_router(categories.router)
 api_router.include_router(expenses.router)
 api_router.include_router(summary.router)
