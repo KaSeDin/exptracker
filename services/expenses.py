@@ -105,7 +105,7 @@ def update_expense(id:str,data:dto.ExpenseUpdate,db:Session) -> dto.ExpensesResp
     db.refresh(expense)
     return dto.ExpensesResponse.model_validate(expense)
 
-def delete_expense_by_id(id:str,db:Session) -> None:
+def delete_expense_by_id(id:str,db:Session) -> bool:
     stmt= (select(Expenses).where(Expenses.id==id).where(Expenses.is_deleted==0))
     expense=db.scalars(stmt).first()
     if expense is None:
@@ -119,7 +119,7 @@ def delete_expense_by_id(id:str,db:Session) -> None:
     except SQLAlchemyError as exc:
         db.rollback()
         raise exceptions.PersistenceError("Failed to delete expense due to a database error.") from exc
-
+    return True
 
 def get_all_expenses(db:Session,category_id:str | None=None,from_date:str| None=None,to_date:str| None=None) -> dto.ExpensesListResponse:
     conditions = [Expenses.is_deleted==0]

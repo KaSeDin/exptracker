@@ -7,12 +7,8 @@ from strawberry.types import Info
 from typing import Annotated
 from fastapi import Depends
 from components.db import get_db
+from graphql_api.context import GraphQLContext
 
-class GraphQLContext():
-    db:Session
-
-def get_context(db: Annotated[Session, Depends(get_db)]) -> GraphQLContext:
-    return {"db": db}
 
 
 @strawberry.type
