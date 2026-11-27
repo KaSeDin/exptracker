@@ -15,3 +15,6 @@ class PersistenceError(AppError):
 
 class MissingDataError(AppError):
     pass
+
+class ValidationError(AppError):
+    pass

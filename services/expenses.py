@@ -6,6 +6,8 @@ import exceptions
 from sqlalchemy.exc import IntegrityError,SQLAlchemyError
 from rest.categories.controller import get_category_by_id
 from datetime import datetime,timezone,date
+from collections import defaultdict
+import services.categories as services
 
 
 def _parse_filter_datetime(raw_value: str) -> tuple[datetime, bool]:
@@ -33,20 +35,6 @@ def _parse_filter_datetime(raw_value: str) -> tuple[datetime, bool]:
             f"Invalid date '{raw_value}'. Use YYYY-MM-DD, ISO datetime, or 'DD Month YYYY'."
         ) from exc
     
-def get_all_expenses(category_id:str,from_date:str,to_date:str,db:Session) -> dto.ExpensesListResponse:
-    conditions = [Expenses.is_deleted==0]
-    if category_id is not None:
-        conditions.append(Expenses.category_id==category_id)
-    if from_date is not None:
-        from_dt, _ = _parse_filter_datetime(from_date.strip())
-        conditions.append(Expenses.spent_on>from_dt.isoformat())
-    if to_date is not None:
-        to_dt,_ = _parse_filter_datetime(to_date.strip())
-        conditions.append(Expenses.spent_on<to_dt.isoformat())
-    stmt= (select(Expenses).where(*conditions).order_by(Expenses.spent_on.asc()))
-    expenses=db.scalars(stmt).all()
-    items = [dto.ExpensesResponse.model_validate(exp) for exp in expenses]
-    return dto.ExpensesListResponse(expenses=items,total=len(items))
 
 def get_expense_by_id(id:str,db:Session) -> dto.ExpensesResponse:
     stmt= (select(Expenses).where(Expenses.id==id).where(Expenses.is_deleted==0))
@@ -117,7 +105,7 @@ def update_expense(id:str,data:dto.ExpenseUpdate,db:Session) -> dto.ExpensesResp
     db.refresh(expense)
     return dto.ExpensesResponse.model_validate(expense)
 
-def delete_expense_by_id(id:str,db:Session) -> None:
+def delete_expense_by_id(id:str,db:Session) -> bool:
     stmt= (select(Expenses).where(Expenses.id==id).where(Expenses.is_deleted==0))
     expense=db.scalars(stmt).first()
     if expense is None:
@@ -131,3 +119,37 @@ def delete_expense_by_id(id:str,db:Session) -> None:
     except SQLAlchemyError as exc:
         db.rollback()
         raise exceptions.PersistenceError("Failed to delete expense due to a database error.") from exc
+    return True
+
+def get_all_expenses(db:Session,category_id:str | None=None,from_date:str| None=None,to_date:str| None=None) -> dto.ExpensesListResponse:
+    conditions = [Expenses.is_deleted==0]
+    if category_id is not None:
+        conditions.append(Expenses.category_id==category_id)
+    if from_date is not None:
+        from_dt, _ = _parse_filter_datetime(from_date.strip())
+        conditions.append(Expenses.spent_on>from_dt.isoformat())
+    if to_date is not None:
+        to_dt,_ = _parse_filter_datetime(to_date.strip())
+        conditions.append(Expenses.spent_on<to_dt.isoformat())
+    stmt= (select(Expenses).where(*conditions).order_by(Expenses.spent_on.asc()))
+    expenses=db.scalars(stmt).all()
+    sum=0
+    items=[]
+    for exp in expenses:
+        items.append(dto.ExpensesResponse.model_validate(exp))
+        sum+=exp.amount
+    return dto.ExpensesListResponse(expenses=items,total=sum)
+
+def get_all_expenses_by_category(db:Session,category_id:str | None=None) -> dto.ExpensesListResponse:
+    expenses_by_category: dict[str, list[dto.ExpenseResponse]] = defaultdict(list)
+    expenses=get_all_expenses(db=db,category_id=category_id)
+    sum=0
+    name=None
+    if (category_id is not None):
+        name=services.get_category_by_id(id=category_id,db=db).name
+    for exp in expenses.expenses:
+        expenses_by_category[exp.category.id].append(
+            dto.ExpensesResponse.model_validate(exp)
+        )
+        sum+=exp.amount
+    return dto.ExpensesListResponse(expenses=expenses.expenses,id=category_id,name=name,total=sum)

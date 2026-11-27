@@ -9,6 +9,8 @@ import rest.categories.controller as categories
 import rest.expenses.controller as expenses
 import rest.summary.controller as summary
 from exception_handlers import register_exception_handler
+from graphql_api.schema import graphql_router
+
 
 async def lifespan(app:FastAPI):
     with SessionLocal() as conn:
@@ -44,6 +46,8 @@ def health_check(conn:Annotated[Session,Depends(get_db)]):
         "db_path": str(settings.db_path),
     }
 
+
+app.include_router(graphql_router,prefix="/graphql")
 api_router.include_router(categories.router)
 api_router.include_router(expenses.router)
 api_router.include_router(summary.router)
