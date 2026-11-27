@@ -12,6 +12,8 @@ class ExpensesResponse(BaseModel):
     category: CategoryResponse
 
 class ExpensesListResponse(BaseModel):
+    id: str | None = None
+    name: str | None = None
     expenses: list[ExpensesResponse]
     total: int
 
@@ -27,3 +29,4 @@ class ExpenseUpdate(BaseModel):
     amount: int | None = Field(default=None, gt=0)
     description: str | None = Field(default=None, min_length=1, max_length=100)
     category_id: str | None = None
+

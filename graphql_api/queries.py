@@ -1,7 +1,8 @@
 import strawberry
 from sqlalchemy.orm import Session
-from graphql_api.types import ExpensesListResponse,ExpensesResponse,CategoryResponse
+from graphql_api.types import ExpensesListResponse,ExpensesResponse,CategoryResponse,CategoryExpensesListResponse,CategoryExpenseResponse
 from services import expenses
+import services.categories as catser
 from strawberry.types import Info
 from typing import Annotated
 from fastapi import Depends
@@ -38,3 +39,36 @@ class Query:
             ],
             total=result.total
         )
+
+
+    @strawberry.field
+    def categories(self,info:Info[GraphQLContext],category_id:str | None=None) -> list[CategoryExpensesListResponse]:
+        categories = catser.get_all_categories(info.context["db"]).items
+
+        if category_id is not None:
+            categories = [category for category in categories if category.id == category_id]
+
+        result = []
+        for category in categories:
+            expense_result = expenses.get_all_expenses(
+                db=info.context["db"],
+                category_id=category.id,
+            )
+            result.append(
+                CategoryExpensesListResponse(
+                    id=category.id,
+                    name=category.name,
+                    expenses=[
+                        CategoryExpenseResponse(
+                            id=item.id,
+                            amount=item.amount,
+                            description=item.description,
+                            spent_on=item.spent_on,
+                        )
+                        for item in expense_result.expenses
+                    ],
+                    total=expense_result.total,
+                )
+            )
+
+        return result
