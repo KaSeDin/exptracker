@@ -2,7 +2,9 @@ from fastapi import FastAPI,Depends,APIRouter
 from components.config import settings
 from components.db import get_db,SessionLocal
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from typing import Annotated
+from pathlib import Path
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 import rest.categories.controller as categories
@@ -52,3 +54,8 @@ api_router.include_router(categories.router)
 api_router.include_router(expenses.router)
 api_router.include_router(summary.router)
 app.include_router(api_router)
+app.mount(
+    "/",
+    StaticFiles(directory=Path(__file__).resolve().parent / "static", html=True),
+    name="frontend",
+)

@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expense Tracker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #17231f;
+      background: #f3f6f2;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --green: #237a57;
+      --green-dark: #185b40;
+      --muted: #68766f;
+      --line: #e2e9e3;
+      --card: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; min-width: 320px; }
+
+    button, input, select { font: inherit; }
+
+    .page { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 48px 0 64px; }
+
+    .eyebrow {
+      color: var(--green);
+      font-size: 0.75rem;
+      font-weight: 750;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h1 { margin: 10px 0 8px; font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: -0.055em; }
+    .intro { margin: 0; color: var(--muted); line-height: 1.6; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(270px, 0.85fr) minmax(0, 1.5fr);
+      gap: 20px;
+      margin-top: 32px;
+      align-items: start;
+    }
+
+    .stack { display: grid; gap: 20px; }
+
+    .card {
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+      box-shadow: 0 8px 26px rgb(25 54 39 / 4%);
+    }
+
+    h2 { margin: 0 0 18px; font-size: 1.15rem; letter-spacing: -0.025em; }
+    .field { display: grid; gap: 7px; margin-bottom: 15px; }
+    .field label { color: #394841; font-size: 0.85rem; font-weight: 650; }
+
+    input, select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid #d6e0d8;
+      border-radius: 9px;
+      background: #fff;
+      color: #17231f;
+    }
+
+    input:focus, select:focus {
+      outline: 3px solid rgb(35 122 87 / 16%);
+      border-color: var(--green);
+    }
+
+    .button {
+      width: 100%;
+      min-height: 46px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--green);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .button:hover:not(:disabled) { background: var(--green-dark); }
+    .button:disabled { cursor: not-allowed; opacity: 0.55; }
+    .status { min-height: 1.35em; margin: 12px 0 0; color: var(--muted); font-size: 0.86rem; }
+    .status.error { color: #a53434; }
+
+    .summary-total {
+      margin: 0 0 16px;
+      color: var(--green-dark);
+      font-size: 2rem;
+      font-weight: 750;
+      letter-spacing: -0.04em;
+    }
+
+    .summary-total small { display: block; margin-bottom: 3px; color: var(--muted); font-size: 0.78rem; font-weight: 600; letter-spacing: 0; }
+
+    .summary-list { display: grid; gap: 10px; }
+    .summary-row { display: flex; justify-content: space-between; gap: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .summary-row span:last-child { white-space: nowrap; font-weight: 650; }
+    .share { display: block; margin-top: 3px; color: var(--muted); font-size: 0.78rem; font-weight: 450; text-align: right; }
+
+    .expenses-card { margin-top: 20px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 0 12px 12px; color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    th:first-child, td:first-child { padding-left: 0; }
+    td { padding: 14px 12px; border-top: 1px solid var(--line); font-size: 0.9rem; }
+    td.amount { white-space: nowrap; font-weight: 700; }
+    .empty { padding: 28px 0; color: var(--muted); text-align: center; }
+    .refresh-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .refresh-line h2 { margin-bottom: 0; }
+    .refresh-button { border: 0; background: transparent; color: var(--green); font-weight: 700; cursor: pointer; }
+    .actions { display: flex; gap: 8px; white-space: nowrap; }
+    .row-button {
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--green-dark);
+      font-size: 0.8rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .row-button.delete { color: #a53434; }
+    dialog {
+      width: min(440px, calc(100% - 32px));
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 24px 80px rgb(15 35 25 / 22%);
+    }
+    dialog::backdrop { background: rgb(17 33 25 / 45%); }
+    .dialog-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .dialog-actions .button { flex: 1; }
+    .cancel-button {
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--muted);
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    @media (max-width: 760px) {
+      .page { width: min(100% - 28px, 600px); padding-top: 32px; }
+      .layout { grid-template-columns: 1fr; }
+      .card { padding: 20px; }
+      .expenses-card { margin-top: 20px; }
+      th, td { padding-right: 8px; padding-left: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="eyebrow">Personal finance</div>
+      <h1>Expense tracker</h1>
+      <p class="intro">Keep an eye on your spending and see where your money goes.</p>
+    </header>
+
+    <div class="layout">
+      <div class="stack">
+        <section class="card" aria-labelledby="add-heading">
+          <h2 id="add-heading">Add an expense</h2>
+          <form id="expense-form">
+            <div class="field">
+              <label for="amount">Amount</label>
+              <input id="amount" name="amount" type="number" min="1" step="1" required>
+            </div>
+            <div class="field">
+              <label for="description">Description</label>
+              <input id="description" name="description" type="text" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="category">Category</label>
+              <select id="category" name="category_id" required disabled>
+                <option value="">Loading categories...</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="spent-on">Date</label>
+              <input id="spent-on" name="spent_on" type="date" required>
+            </div>
+            <button class="button" id="save-button" type="submit" disabled>Add expense</button>
+            <p class="status" id="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="summary-heading">
+          <h2 id="summary-heading">Monthly summary</h2>
+          <form id="summary-form">
+            <div class="field">
+              <label for="summary-month">Month</label>
+              <input id="summary-month" name="month" type="month" required>
+            </div>
+            <button class="button" type="submit">Show summary</button>
+          </form>
+          <p class="status" id="summary-status" role="status" aria-live="polite"></p>
+          <div id="summary-content" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="expenses-heading">
+        <div class="refresh-line">
+          <h2 id="expenses-heading">Expenses</h2>
+          <button class="refresh-button" id="refresh-button" type="button">Refresh</button>
+        </div>
+        <p class="status" id="expenses-status" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Description</th>
+                <th scope="col">Category</th>
+                <th scope="col">Date</th>
+                <th scope="col">Amount</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expenses-body">
+              <tr><td class="empty" colspan="5">Loading expenses...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="edit-dialog" aria-labelledby="edit-heading">
+    <form id="edit-form">
+      <h2 id="edit-heading">Edit expense</h2>
+      <div class="field">
+        <label for="edit-amount">Amount</label>
+        <input id="edit-amount" name="amount" type="number" min="1" step="1" required>
+      </div>
+      <div class="field">
+        <label for="edit-description">Description</label>
+        <input id="edit-description" name="description" type="text" maxlength="100" required>
+      </div>
+      <div class="field">
+        <label for="edit-category">Category</label>
+        <select id="edit-category" name="category_id" required></select>
+      </div>
+      <div class="dialog-actions">
+        <button class="cancel-button" id="cancel-edit" type="button">Cancel</button>
+        <button class="button" id="update-button" type="submit">Save changes</button>
+      </div>
+      <p class="status" id="edit-status" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
+
+  <script>
+    const form = document.querySelector("#expense-form");
+    const categorySelect = document.querySelector("#category");
+    const saveButton = document.querySelector("#save-button");
+    const formStatus = document.querySelector("#form-status");
+    const expenseStatus = document.querySelector("#expenses-status");
+    const expenseBody = document.querySelector("#expenses-body");
+    const summaryForm = document.querySelector("#summary-form");
+    const summaryMonth = document.querySelector("#summary-month");
+    const summaryStatus = document.querySelector("#summary-status");
+    const summaryContent = document.querySelector("#summary-content");
+    const editDialog = document.querySelector("#edit-dialog");
+    const editForm = document.querySelector("#edit-form");
+    const editCategorySelect = document.querySelector("#edit-category");
+    const editStatus = document.querySelector("#edit-status");
+    const updateButton = document.querySelector("#update-button");
+    let availableCategories = [];
+
+    function setStatus(element, message, isError = false) {
+      element.textContent = message;
+      element.classList.toggle("error", isError);
+    }
+
+    function today() {
+      const date = new Date();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${date.getFullYear()}-${month}-${day}`;
+    }
+
+    function currentMonth() {
+      return today().slice(0, 7);
+    }
+
+    function amountText(amount) {
+      return Number(amount).toLocaleString(undefined, { maximumFractionDigits: 0 });
+    }
+
+    function dateText(value) {
+      if (!value) return "-";
+      const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!match) return String(value);
+      const [, year, month, day] = match;
+      return new Date(Number(year), Number(month) - 1, Number(day)).toLocaleDateString();
+    }
+
+    function populateCategorySelect(select, placeholderText) {
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = placeholderText;
+      select.append(placeholder);
+
+      for (const category of availableCategories) {
+        const option = document.createElement("option");
+        option.value = category.id;
+        option.textContent = category.name;
+        select.append(option);
+      }
+    }
+
+    async function requestJson(url, options = {}) {
+      const response = await fetch(url, options);
+      if (response.status === 204) return null;
+      const data = await response.json();
+      if (!response.ok) {
+        const detail = data.detail || data.message || data.error;
+        throw new Error(detail || `Request failed (${response.status})`);
+      }
+      return data;
+    }
+
+    async function graphql(query) {
+      const response = await fetch("/graphql", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.errors?.length) {
+        const message = result.errors?.map(error => error.message).join("; ");
+        throw new Error(message || `GraphQL request failed (${response.status})`);
+      }
+      return result.data;
+    }
+
+    async function loadCategories() {
+      const data = await requestJson("/api/categories");
+      if (!Array.isArray(data.items)) {
+        throw new Error("The categories response was not a list.");
+      }
+
+      availableCategories = data.items;
+      populateCategorySelect(
+        categorySelect,
+        data.items.length ? "Choose a category" : "No categories available",
+      );
+
+      categorySelect.disabled = data.items.length === 0;
+      saveButton.disabled = data.items.length === 0;
+      if (data.items.length === 0) {
+        setStatus(formStatus, "Create a category before adding an expense.", true);
+      }
+    }
+
+    async function loadExpenses() {
+      const data = await graphql(`
+        query ExpenseTable {
+          expenses {
+            total
+            expenses {
+              id
+              amount
+              description
+              spentOn
+              category { id name }
+            }
+          }
+        }
+      `);
+
+      const result = data.expenses;
+      if (!result || !Array.isArray(result.expenses)) {
+        throw new Error("The expenses response was not a list.");
+      }
+
+      expenseBody.replaceChildren();
+      if (result.expenses.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.className = "empty";
+        cell.textContent = "No expenses yet. Add one to get started.";
+        row.append(cell);
+        expenseBody.append(row);
+      } else {
+        for (const expense of result.expenses) {
+          const row = document.createElement("tr");
+          const values = [
+            expense.description,
+            expense.category?.name || "Uncategorized",
+            dateText(expense.spentOn),
+            amountText(expense.amount),
+          ];
+          values.forEach((value, index) => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            if (index === 3) cell.className = "amount";
+            row.append(cell);
+          });
+
+          const actions = document.createElement("td");
+          const actionGroup = document.createElement("div");
+          actionGroup.className = "actions";
+          const editButton = document.createElement("button");
+          editButton.className = "row-button";
+          editButton.type = "button";
+          editButton.textContent = "Edit";
+          editButton.addEventListener("click", () => openEditDialog(expense));
+          const deleteButton = document.createElement("button");
+          deleteButton.className = "row-button delete";
+          deleteButton.type = "button";
+          deleteButton.textContent = "Delete";
+          deleteButton.addEventListener("click", () => deleteExpense(expense.id));
+          actionGroup.append(editButton, deleteButton);
+          actions.append(actionGroup);
+          row.append(actions);
+          expenseBody.append(row);
+        }
+      }
+
+      setStatus(expenseStatus, `${result.expenses.length} expense${result.expenses.length === 1 ? "" : "s"} | Total ${amountText(result.total)}`);
+    }
+
+    async function loadSummary(month) {
+      const summary = await requestJson(`/api/summary?month=${encodeURIComponent(month)}`);
+      summaryContent.replaceChildren();
+
+      const total = document.createElement("p");
+      total.className = "summary-total";
+      const label = document.createElement("small");
+      label.textContent = `Total for ${month}`;
+      total.append(label, document.createTextNode(amountText(summary.total)));
+      summaryContent.append(total);
+
+      if (!Array.isArray(summary.categories) || summary.categories.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "intro";
+        empty.textContent = "No spending recorded for this month.";
+        summaryContent.append(empty);
+      } else {
+        const list = document.createElement("div");
+        list.className = "summary-list";
+        for (const category of summary.categories) {
+          const row = document.createElement("div");
+          row.className = "summary-row";
+          const name = document.createElement("span");
+          name.textContent = category.name || "Uncategorized";
+          const values = document.createElement("span");
+          values.textContent = amountText(category.group_total);
+          const share = document.createElement("small");
+          share.className = "share";
+          share.textContent = `${category.share_percentage}%`;
+          values.append(share);
+          row.append(name, values);
+          list.append(row);
+        }
+        summaryContent.append(list);
+      }
+
+      setStatus(summaryStatus, "");
+    }
+
+    function openEditDialog(expense) {
+      editForm.dataset.expenseId = expense.id;
+      editForm.elements.amount.value = expense.amount;
+      editForm.elements.description.value = expense.description;
+      populateCategorySelect(editCategorySelect, "Choose a category");
+      editCategorySelect.value = expense.category?.id || "";
+      setStatus(editStatus, "");
+      editDialog.showModal();
+    }
+
+    async function refreshExpensesAndSummary() {
+      await Promise.all([loadExpenses(), loadSummary(summaryMonth.value)]);
+    }
+
+    async function deleteExpense(id) {
+      if (!window.confirm("Delete this expense?")) return;
+      setStatus(expenseStatus, "Deleting expense...");
+
+      try {
+        await requestJson(`/api/expenses/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
+      } catch (error) {
+        setStatus(expenseStatus, error.message, true);
+        return;
+      }
+
+      try {
+        await refreshExpensesAndSummary();
+        setStatus(expenseStatus, "Expense deleted.");
+      } catch (error) {
+        setStatus(expenseStatus, `Expense deleted, but refreshing failed: ${error.message}`, true);
+      }
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      saveButton.disabled = true;
+      setStatus(formStatus, "Saving expense...");
+
+      const payload = {
+        amount: Number(form.elements.amount.value),
+        description: form.elements.description.value.trim(),
+        category_id: categorySelect.value,
+        spent_on: form.elements.spent_on.value,
+      };
+
+      try {
+        await requestJson("/api/expenses", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      } catch (error) {
+        setStatus(formStatus, error.message, true);
+        saveButton.disabled = categorySelect.disabled;
+        return;
+      }
+
+      form.reset();
+      form.elements.spent_on.value = today();
+      try {
+        await refreshExpensesAndSummary();
+        setStatus(formStatus, "Expense added.");
+      } catch (error) {
+        setStatus(formStatus, `Expense saved, but refreshing failed: ${error.message}`, true);
+      } finally {
+        saveButton.disabled = categorySelect.disabled;
+      }
+    });
+
+    editForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      updateButton.disabled = true;
+      setStatus(editStatus, "Saving changes...");
+
+      try {
+        await requestJson(
+          `/api/expenses/${encodeURIComponent(editForm.dataset.expenseId)}`,
+          {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              amount: Number(editForm.elements.amount.value),
+              description: editForm.elements.description.value.trim(),
+              category_id: editCategorySelect.value,
+            }),
+          },
+        );
+      } catch (error) {
+        setStatus(editStatus, error.message, true);
+        updateButton.disabled = false;
+        return;
+      }
+
+      editDialog.close();
+      try {
+        await refreshExpensesAndSummary();
+        setStatus(expenseStatus, "Expense updated.");
+      } catch (error) {
+        setStatus(expenseStatus, `Expense updated, but refreshing failed: ${error.message}`, true);
+      } finally {
+        updateButton.disabled = false;
+      }
+    });
+
+    document.querySelector("#cancel-edit").addEventListener("click", () => {
+      editDialog.close();
+    });
+
+    summaryForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      setStatus(summaryStatus, "Loading summary...");
+      try {
+        await loadSummary(summaryMonth.value);
+      } catch (error) {
+        setStatus(summaryStatus, error.message, true);
+      }
+    });
+
+    document.querySelector("#refresh-button").addEventListener("click", async () => {
+      setStatus(expenseStatus, "Refreshing...");
+      try {
+        await loadExpenses();
+      } catch (error) {
+        setStatus(expenseStatus, error.message, true);
+      }
+    });
+
+    form.elements.spent_on.value = today();
+    summaryMonth.value = currentMonth();
+
+    loadCategories().catch(error => setStatus(formStatus, error.message, true));
+    loadExpenses().catch(error => setStatus(expenseStatus, error.message, true));
+    loadSummary(summaryMonth.value).catch(error => setStatus(summaryStatus, error.message, true));
+  </script>
+</body>
+</html>
