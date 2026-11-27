@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 import rest.expenses.dto as dto
-from models import Expenses
+from components.models import Expenses
 import exceptions
 from sqlalchemy.exc import IntegrityError,SQLAlchemyError
 from rest.categories.controller import get_category_by_id

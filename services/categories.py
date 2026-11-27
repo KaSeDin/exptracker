@@ -1,10 +1,9 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 import rest.categories.dto as dto
-from models import Category,Expenses
+from components.models import Category
 import exceptions
 from sqlalchemy.exc import IntegrityError,SQLAlchemyError
-from collections import defaultdict
 
 def get_categories_by_name(name:str,db:Session) -> dto.CategoryResponse:
     stmt= (select(Category).where(Category.name==name)).where(Category.is_deleted==0)
