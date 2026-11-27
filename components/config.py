@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     app_name:str = "Expense Tracker API"
     debug : bool = False
     db_path : Path = BASE_DIR/"app.db"
-
+    test_db_path : Path = BASE_DIR/"test.db"
     model_config = SettingsConfigDict(
         env_file=BASE_DIR/".env",
         env_file_encoding="utf-8",
