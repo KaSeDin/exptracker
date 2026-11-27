@@ -1,2 +1,1 @@
-def main() -> None:
-    print("hello")
+"""Expense tracker package marker for uv_build."""
