@@ -33,7 +33,7 @@ def _parse_filter_datetime(raw_value: str) -> tuple[datetime, bool]:
             f"Invalid date '{raw_value}'. Use YYYY-MM-DD, ISO datetime, or 'DD Month YYYY'."
         ) from exc
     
-def get_all_expenses(category_id:str,from_date:str,to_date:str,db:Session) -> dto.ExpensesListResponse:
+def get_all_expenses(db:Session,category_id:str | None=None,from_date:str| None=None,to_date:str| None=None) -> dto.ExpensesListResponse:
     conditions = [Expenses.is_deleted==0]
     if category_id is not None:
         conditions.append(Expenses.category_id==category_id)

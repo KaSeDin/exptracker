@@ -32,3 +32,10 @@ def register_exception_handler(app:FastAPI) -> None:
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"error": "missing_field", "detail": exc.message},
         )
+
+    @app.exception_handler(exceptions.ValidationError)
+    async def handle_validation_error(request:Request,exc:exceptions.ValidationError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"error": "validation_error", "detail": exc.message},
+        )
