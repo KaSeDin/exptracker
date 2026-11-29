@@ -59,10 +59,8 @@ def create_expense(data: dto.ExpenseCreate, db: Session) -> dto.ExpensesResponse
     try:
         db.flush()
     except IntegrityError as exc:
-        db.rollback()
         raise exceptions.ConflictError(f"Given expenses already exists.") from exc
     except SQLAlchemyError as exc:
-        db.rollback()
         raise exceptions.PersistenceError("Failed to create expenses.") from exc
 
     db.refresh(expenses)
@@ -96,10 +94,8 @@ def update_expense(id:str,data:dto.ExpenseUpdate,db:Session) -> dto.ExpensesResp
     try:
         db.flush()
     except IntegrityError as exc:
-        db.rollback()
         raise exceptions.ConflictError("Expense update violates a uniqueness or check constraint.") from exc
     except SQLAlchemyError as exc:
-        db.rollback()
         raise exceptions.PersistenceError("Unexpected database error during update.") from exc
 
     db.refresh(expense)
@@ -114,10 +110,8 @@ def delete_expense_by_id(id:str,db:Session) -> bool:
     try:
         db.flush()
     except IntegrityError as exc:
-        db.rollback()
         raise exceptions.ConflictError(f"Cannot delete expense '{expense.name}' due to existing foreign key references.") from exc
     except SQLAlchemyError as exc:
-        db.rollback()
         raise exceptions.PersistenceError("Failed to delete expense due to a database error.") from exc
     return True
 

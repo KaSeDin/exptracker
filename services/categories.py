@@ -31,10 +31,8 @@ def create_category(data: dto.CategoryCreate, db: Session) -> dto.CategoryRespon
     try:
         db.flush()
     except IntegrityError as exc:
-        db.rollback()
         raise exceptions.ConflictError(f"Category '{data.name.strip()}' already exists.") from exc
     except SQLAlchemyError as exc:
-        db.rollback()
         raise exceptions.PersistenceError("Failed to create category.") from exc
 
     db.refresh(category)
@@ -51,10 +49,8 @@ def update_category(id:str,data:dto.CategoryCreate,db:Session) -> dto.CategoryRe
     try:
         db.flush()
     except IntegrityError as exc:
-        db.rollback()
         raise exceptions.ConflictError("Category update violates a uniqueness or check constraint.") from exc
     except SQLAlchemyError as exc:
-        db.rollback()
         raise exceptions.PersistenceError("Unexpected database error during update.") from exc
 
     db.refresh(category)
@@ -69,8 +65,6 @@ def delete_category_by_id(id:str,db:Session) -> None:
     try:
         db.flush()
     except IntegrityError as exc:
-        db.rollback()
         raise exceptions.ConflictError(f"Cannot delete category '{category.name}' due to existing foreign key references.") from exc
     except SQLAlchemyError as exc:
-        db.rollback()
         raise exceptions.PersistenceError("Failed to delete category due to a database error.") from exc
