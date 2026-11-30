@@ -1,5 +1,6 @@
 from pydantic import BaseModel,ConfigDict,Field
 from rest.categories.dto import CategoryResponse
+from datetime import datetime,timezone,date
 
 class ExpensesResponse(BaseModel):
     model_config=ConfigDict(from_attributes=True)
@@ -22,7 +23,7 @@ class ExpenseCreate(BaseModel):
     amount: int = Field(...,gt=0)
     description: str = Field(..., min_length=1, max_length=100)
     category_id: str 
-    spent_on: str | None = None
+    spent_on: datetime | None = None
 
 class ExpenseUpdate(BaseModel):
     model_config=ConfigDict(from_attributes=True)
