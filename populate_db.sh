@@ -1,10 +1,10 @@
-#!/usr/bin/env zsh
-set -euo pipefail
+#!/bin/sh
+set -eu
 
-DB_PATH="app.db"
+DB_PATH="${DB_PATH:-/data/app.db}"
 
 new_uuid() {
-    uuidgen | tr '[:upper:]' '[:lower:]'
+    cat /proc/sys/kernel/random/uuid
 }
 
 cat_work_id="$(new_uuid)"

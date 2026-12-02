@@ -106,6 +106,10 @@
     .summary-row span:last-child { white-space: nowrap; font-weight: 650; }
     .share { display: block; margin-top: 3px; color: var(--muted); font-size: 0.78rem; font-weight: 450; text-align: right; }
 
+    .category-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .category-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .category-name { overflow-wrap: anywhere; }
+
     .expenses-card { margin-top: 20px; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -194,6 +198,25 @@
           </form>
         </section>
 
+        <section class="card" aria-labelledby="categories-heading">
+          <h2 id="categories-heading">Manage categories</h2>
+          <p class="intro">Add a category here, or edit and delete any category in the list.</p>
+          <form id="category-form">
+            <div class="field">
+              <label for="category-name">Category name</label>
+              <input id="category-name" name="name" type="text" maxlength="30" required>
+            </div>
+            <div class="dialog-actions">
+              <button class="cancel-button" id="cancel-category-edit" type="button" hidden>Cancel edit</button>
+              <button class="button" id="save-category-button" type="submit">Add category</button>
+            </div>
+          </form>
+          <p class="status" id="category-status" role="status" aria-live="polite"></p>
+          <ul class="category-list" id="category-list" aria-label="Categories">
+            <li class="empty">Loading categories...</li>
+          </ul>
+        </section>
+
         <section class="card" aria-labelledby="summary-heading">
           <h2 id="summary-heading">Monthly summary</h2>
           <form id="summary-form">
@@ -262,6 +285,12 @@
     const categorySelect = document.querySelector("#category");
     const saveButton = document.querySelector("#save-button");
     const formStatus = document.querySelector("#form-status");
+    const categoryForm = document.querySelector("#category-form");
+    const categoryNameInput = document.querySelector("#category-name");
+    const categoryList = document.querySelector("#category-list");
+    const categoryStatus = document.querySelector("#category-status");
+    const saveCategoryButton = document.querySelector("#save-category-button");
+    const cancelCategoryEditButton = document.querySelector("#cancel-category-edit");
     const expenseStatus = document.querySelector("#expenses-status");
     const expenseBody = document.querySelector("#expenses-body");
     const summaryForm = document.querySelector("#summary-form");
@@ -318,6 +347,55 @@
       }
     }
 
+    function renderCategories() {
+      categoryList.replaceChildren();
+      if (availableCategories.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "No categories yet. Add one above.";
+        categoryList.append(empty);
+        return;
+      }
+
+      for (const category of availableCategories) {
+        const row = document.createElement("li");
+        row.className = "category-row";
+        const name = document.createElement("span");
+        name.className = "category-name";
+        name.textContent = category.name;
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const editButton = document.createElement("button");
+        editButton.className = "row-button";
+        editButton.type = "button";
+        editButton.textContent = "Edit";
+        editButton.setAttribute("aria-label", `Edit ${category.name}`);
+        editButton.addEventListener("click", () => {
+          categoryForm.dataset.categoryId = category.id;
+          categoryNameInput.value = category.name;
+          saveCategoryButton.textContent = "Save changes";
+          cancelCategoryEditButton.hidden = false;
+          categoryNameInput.focus();
+        });
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "row-button delete";
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete";
+        deleteButton.setAttribute("aria-label", `Delete ${category.name}`);
+        deleteButton.addEventListener("click", () => deleteCategory(category));
+        actions.append(editButton, deleteButton);
+        row.append(name, actions);
+        categoryList.append(row);
+      }
+    }
+
+    function resetCategoryForm() {
+      categoryForm.reset();
+      delete categoryForm.dataset.categoryId;
+      saveCategoryButton.textContent = "Add category";
+      cancelCategoryEditButton.hidden = true;
+    }
+
     async function requestJson(url, options = {}) {
       const response = await fetch(url, options);
       if (response.status === 204) return null;
@@ -350,6 +428,7 @@
       }
 
       availableCategories = data.items;
+      renderCategories();
       populateCategorySelect(
         categorySelect,
         data.items.length ? "Choose a category" : "No categories available",
@@ -359,6 +438,8 @@
       saveButton.disabled = data.items.length === 0;
       if (data.items.length === 0) {
         setStatus(formStatus, "Create a category before adding an expense.", true);
+      } else if (formStatus.textContent === "Create a category before adding an expense.") {
+        setStatus(formStatus, "");
       }
     }
 
@@ -484,6 +565,68 @@
       await Promise.all([loadExpenses(), loadSummary(summaryMonth.value)]);
     }
 
+    categoryForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const name = categoryNameInput.value.trim();
+      if (!name) {
+        setStatus(categoryStatus, "Enter a category name.", true);
+        categoryNameInput.focus();
+        return;
+      }
+
+      const categoryId = categoryForm.dataset.categoryId;
+      saveCategoryButton.disabled = true;
+      setStatus(categoryStatus, categoryId ? "Updating category..." : "Creating category...");
+      try {
+        await requestJson(
+          categoryId ? `/api/categories/${encodeURIComponent(categoryId)}` : "/api/categories",
+          {
+            method: categoryId ? "PUT" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name }),
+          },
+        );
+      } catch (error) {
+        setStatus(categoryStatus, error.message, true);
+        saveCategoryButton.disabled = false;
+        return;
+      }
+
+      resetCategoryForm();
+      try {
+        await loadCategories();
+        if (categoryId) await refreshExpensesAndSummary();
+        setStatus(categoryStatus, categoryId ? "Category updated." : "Category created.");
+      } catch (error) {
+        const action = categoryId ? "updated" : "created";
+        setStatus(categoryStatus, `Category ${action}, but refreshing failed: ${error.message}`, true);
+      } finally {
+        saveCategoryButton.disabled = false;
+      }
+    });
+
+    async function deleteCategory(category) {
+      if (!window.confirm(`Delete the "${category.name}" category?`)) return;
+      setStatus(categoryStatus, "Deleting category...");
+      try {
+        await requestJson(`/api/categories/${encodeURIComponent(category.id)}`, {
+          method: "DELETE",
+        });
+      } catch (error) {
+        setStatus(categoryStatus, error.message, true);
+        return;
+      }
+
+      if (categoryForm.dataset.categoryId === category.id) resetCategoryForm();
+      try {
+        await loadCategories();
+        await refreshExpensesAndSummary();
+        setStatus(categoryStatus, "Category deleted.");
+      } catch (error) {
+        setStatus(categoryStatus, `Category deleted, but refreshing failed: ${error.message}`, true);
+      }
+    }
+
     async function deleteExpense(id) {
       if (!window.confirm("Delete this expense?")) return;
       setStatus(expenseStatus, "Deleting expense...");
@@ -578,6 +721,11 @@
 
     document.querySelector("#cancel-edit").addEventListener("click", () => {
       editDialog.close();
+    });
+
+    cancelCategoryEditButton.addEventListener("click", () => {
+      resetCategoryForm();
+      setStatus(categoryStatus, "");
     });
 
     summaryForm.addEventListener("submit", async event => {
